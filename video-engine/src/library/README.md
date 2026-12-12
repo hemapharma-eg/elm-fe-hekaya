@@ -16,6 +16,33 @@ Use **Kore** for production narration in simple Modern Standard Arabic (الفص
 
 Keep one narrator and one approved master recording across styles. If a word changes, match the new take to the surrounding performance and check its timing. The renderer never synthesizes or changes the narrator. A different recording or a new speech generation can change delivery.
 
+## Cinematic tools (December 2026)
+
+Set these in `data` of `episode.json`. Run `node src/library/pace.cjs out/episode.json` before rendering.
+
+| Need | How |
+| --- | --- |
+| Something new on screen every 3–4 s in the first minute | `"punch": true` gives long shots a new framing every ~3 s until 60 s (`{"until": 60, "every": 3}` to change). `pace.cjs` lists every gap longer than 4 s and exits with an error. |
+| One cinema look for every shot | `"finish": true` adds one colour style, dark corners, light grain and a slow push-in on 3D, animation and footage shots. Options: `{"grade": "warm" \| "cool" \| "neutral", "grain": 0.06, "vignette": 0.5, "push": 0.06}`. |
+| Miracle number card + counter | Overlay `{"kind": "miracle", "from": 20, "to": 23, "n": 3, "total": 10, "title": "..."}`. After the first card, a small "المعجزة ٣ من ١٠" counter stays at the top right. |
+| Free real footage that fills the screen | Scene `{"footage": "stock", "file": "pexels/sea.mp4", "credit": "Pexels · name", "source": "link", "rights": "Pexels license", "from": 0, "to": 4}`. Stock, reconstruction (Flow) and simulation clips now fill the screen. Archive clips keep their whole frame over a blurred copy. Override with `"fit": "cover" \| "contain"` and `"focus": "50% 30%"`. |
+| 3D womb stages (Three.js, no model files) | Scene `{"three": "nutfa" \| "alaqa" \| "mudgha" \| "izam" \| "lahm", "from": 0, "to": 4}`. Label defaults to "تصوير توضيحي · <stage>". Set `"label": false` to hide it. Render with `--gl=angle` on the Mac. |
+
+Quiz cards now default to Fusha ("توقّع أنت 🤔", "اكتب إجابتك في التعليقات قبل أن تعرف 👇").
+
+**Vertical Shorts from the episode.** `StudioShort` (1080×1920) replays the episode's own shots, voice and music between `from` and `to`. It adds a hook card, big three-word captions and a subscribe end card. `focus` picks the part of the wide picture that stays in view: 0 = right edge, 0.5 = middle, 1 = left edge.
+
+```sh
+npx remotion render src/library/episode.tsx StudioShort out/short1.mp4 --props=out/short1.json
+# short1.json: {"data": <episode data>, "from": 95, "to": 124, "hook": "قلبك ينبض قبل أن تولد", "cta": "الحلقة كاملة على القناة", "focus": 0.5}
+```
+
+**Bold thumbnail.** `BoldThumb` (1280×720): one huge number, 2–3 big words, an optional cut-out object (PNG with a transparent background) and strong contrast.
+
+```sh
+npx remotion still src/library/episode.tsx BoldThumb out/thumbnail.png --props='{"img":"ep26/pics/012.jpg","number":10,"line1":"رحلتك قبل الولادة","line2":"ذكرها القرآن","tag":"معجزة قرآنية"}'
+```
+
 ## Scene directory
 
 | Group | Scene names |

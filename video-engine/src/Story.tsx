@@ -3,6 +3,8 @@ import {DocumentaryClip, type Footage} from './library/Documentary';
 import {Motion} from './library/Motion';
 import type {Asset} from './library/assets';
 import type {AnimatedScene} from './library/groups';
+import {WombShot, type ThreeScene} from './library/womb';
+import {finishOf, punchOf, ShotCamera, Graded, FilmFinish, type Finish, type Punch} from './library/finish';
 import {
   AbsoluteFill, Audio, Img, interpolate, random, Sequence, spring, Loop,
   staticFile, useCurrentFrame, useVideoConfig, Easing, delayRender, continueRender,
@@ -33,16 +35,19 @@ export type Overlay =
   | {kind: 'chapter'; from: number; to: number; num: number; title: string}
   | {kind: 'map'; from: number; to: number; title?: string; points: MapPoint[]; route?: boolean}
   | {kind: 'fact'; from: number; to: number; text: string; title?: string}
-  | {kind: 'quiz'; from: number; to: number; question: string; choices: string[]; answer: number; revealAt: number; label?: string; hint?: string};
+  | {kind: 'quiz'; from: number; to: number; question: string; choices: string[]; answer: number; revealAt: number; label?: string; hint?: string}
+  | {kind: 'miracle'; from: number; to: number; n: number; total: number; title?: string};   // big 'المعجزة رقم N' card + small 'N من total' counter that stays in the corner
 
 export type StoryData = {
-  audio: string; duration: number; brand: string; chapter: string; chapters?: {at: number; title: string}[]; scenes: (Scene | AnimatedScene | Footage)[]; cinematic?: boolean; overlays: Overlay[];
+  audio: string; duration: number; brand: string; chapter: string; chapters?: {at: number; title: string}[]; scenes: (Scene | AnimatedScene | Footage | ThreeScene)[]; cinematic?: boolean; overlays: Overlay[];
   captions?: Caption[];   // word-by-word subtitles (tools/build_captions.py)
   depth?: string;         // folder of depth maps -> 3D parallax pictures (tools/make_depth.py), e.g. 'ep03/depth'
   music?: string;         // music bed file, e.g. 'sfx/music_dark.m4a'
   musicVolume?: number;   // default 0.09
   sfx?: boolean;          // automatic sound effects (whoosh, boom, hit, tick, riser)
   quiet?: [number, number][];   // seconds with no music (e.g. Quran recitation)
+  finish?: boolean | Finish;    // one cinema look for every shot: colour style, dark corners, grain, slow push-in
+  punch?: boolean | Punch;      // in the first minute, long shots get a new framing every ~3 s (punch-in zoom)
 };
 
 // ---------------------------------------------------------------- picture with slow cinematic camera move (+ 3D depth, + archive photo look)
@@ -857,6 +862,7 @@ const SoundFx: React.FC<{data: StoryData}> = ({data}) => {
     if (o.kind === 'list') o.items.forEach((it) => hits.push({at: it.at, file: 'tick', vol: 0.35}));
     if (o.kind === 'compare') hits.push({at: o.leftAt, file: 'hit', vol: 0.25});
     if (o.kind === 'fact') hits.push({at: o.from, file: 'tick', vol: 0.4});
+    if (o.kind === 'miracle') { hits.push({at: o.from - 1.2, file: 'riser', vol: 0.22}); hits.push({at: o.from, file: 'boom', vol: 0.5}); }
     if (o.kind === 'quiz') { hits.push({at: o.from, file: 'hit', vol: 0.3}); for (let k = 0; k < 5; k++) hits.push({at: o.from + 0.8 + k, file: 'tick', vol: 0.3}); hits.push({at: o.revealAt, file: 'boom', vol: 0.35}); }
     if (o.kind === 'map') { hits.push({at: o.from, file: 'whoosh', vol: 0.3}); o.points.forEach((pt) => hits.push({at: pt.at, file: 'pulse', vol: 0.35})); }
   }
@@ -877,7 +883,7 @@ const Quiz: React.FC<{o: Extract<Overlay, {kind: 'quiz'}>; dur: number}> = ({o, 
       <div style={{...panel, width: 1300, padding: '36px 56px', transform: `scale(${0.9 + 0.1 * inn})`, opacity: inn}}>
         <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 30}}>
           <div>
-            <div style={{fontSize: 34, fontWeight: 700, color: GOLD}}>{o.label ?? 'توقع انت 🤔'}</div>
+            <div style={{fontSize: 34, fontWeight: 700, color: GOLD}}>{o.label ?? 'توقّع أنت 🤔'}</div>
             <div style={{fontSize: 62, fontWeight: 900, color: 'white', lineHeight: 1.3, marginTop: 6}}>{o.question}</div>
           </div>
           <svg width={130} height={130} style={{flexShrink: 0, opacity: 1 - rv}}>
@@ -899,9 +905,41 @@ const Quiz: React.FC<{o: Extract<Overlay, {kind: 'quiz'}>; dur: number}> = ({o, 
             );
           })}
         </div>
-        <div style={{fontSize: 32, color: '#cfd8ea', marginTop: 20, opacity: (1 - rv) * interpolate(f, [30, 45], [0, 1], clamp)}}>{o.hint ?? 'اكتب إجابتك في الكومنتات قبل ما تعرف 👇'}</div>
+        <div style={{fontSize: 32, color: '#cfd8ea', marginTop: 20, opacity: (1 - rv) * interpolate(f, [30, 45], [0, 1], clamp)}}>{o.hint ?? 'اكتب إجابتك في التعليقات قبل أن تعرف 👇'}</div>
       </div>
     </AbsoluteFill>
+  );
+};
+
+// big miracle number: 'المعجزة' + huge gold number, then the title under it
+const Miracle: React.FC<{o: Extract<Overlay, {kind: 'miracle'}>; dur: number}> = ({o, dur}) => {
+  const {f, inn, out} = useInOut(dur);
+  const num = spring({frame: f - 4, fps: FPS, config: {damping: 11, mass: 0.8}});
+  const sub = interpolate(f, [14, 26], [0, 1], clamp);
+  return (
+    <AbsoluteFill style={{justifyContent: 'center', alignItems: 'center', opacity: out, background: `radial-gradient(ellipse at center, rgba(0,0,0,${0.55 * inn}) 0%, rgba(0,0,0,${0.75 * inn}) 100%)`}}>
+      <div style={{fontSize: 70, fontWeight: 900, color: 'white', opacity: inn, transform: `translateY(${(1 - inn) * -30}px)`, textShadow: '0 4px 18px #000c'}}>المعجزة</div>
+      <div style={{fontSize: 360, fontWeight: 900, lineHeight: 1, color: GOLD, textShadow: glow(GOLD), transform: `scale(${2.2 - 1.2 * num})`, opacity: Math.min(1, num * 1.5)}}>{ar(o.n)}</div>
+      <div style={{fontSize: 34, color: '#ffffffb0', marginTop: 6, opacity: sub}}>من {ar(o.total)}</div>
+      {o.title && <div style={{fontSize: o.title.length > 26 ? 64 : 84, fontWeight: 900, color: 'white', textAlign: 'center', maxWidth: 1600, lineHeight: 1.3, marginTop: 24, opacity: sub, transform: `translateY(${(1 - sub) * 30}px)`, textShadow: '0 4px 18px #000c'}}>{o.title}</div>}
+    </AbsoluteFill>
+  );
+};
+
+// small counter that stays in the corner after the first miracle card: 'المعجزة ٣ من ١٠'
+const MiracleCounter: React.FC<{overlays: Overlay[]; t: number}> = ({overlays, t}) => {
+  const ms = overlays.filter((o): o is Extract<Overlay, {kind: 'miracle'}> => o.kind === 'miracle');
+  const cur = [...ms].reverse().find((o) => t >= o.to);
+  if (!cur || ms.some((o) => t >= o.from && t < o.to)) return null;
+  const pop = interpolate(t, [cur.to, cur.to + 0.4], [0, 1], clamp);
+  const total = cur.total;
+  return (
+    <div style={{position: 'absolute', top: 92, right: 60, display: 'flex', alignItems: 'center', gap: 14, padding: '8px 20px', borderRadius: 30, background: '#05080fb8', border: `1.5px solid ${GOLD}88`, opacity: pop, transform: `scale(${0.8 + 0.2 * pop})`, transformOrigin: 'right center'}}>
+      <div style={{fontSize: 26, fontWeight: 900, color: GOLD}}>المعجزة {ar(cur.n)} من {ar(total)}</div>
+      <div style={{display: 'flex', gap: 5, direction: 'rtl'}}>
+        {new Array(Math.min(total, 15)).fill(0).map((_, i) => <div key={i} style={{width: 9, height: 9, borderRadius: 5, background: i < cur.n ? GOLD : '#ffffff30'}} />)}
+      </div>
+    </div>
   );
 };
 
@@ -919,6 +957,7 @@ const OverlayView: React.FC<{o: Overlay}> = ({o}) => {
     case 'map': return <MapView o={o} dur={dur} />;
     case 'fact': return <Fact o={o} dur={dur} />;
     case 'quiz': return <Quiz o={o} dur={dur} />;
+    case 'miracle': return <Miracle o={o} dur={dur} />;
   }
 };
 
@@ -945,9 +984,37 @@ const Dust: React.FC = () => {
 };
 
 // ---------------------------------------------------------------- main
+// All pictures, 3D, animations and footage on one timeline (no text). Shared by the episode and the vertical Shorts.
+export const SceneLayer: React.FC<{data: StoryData}> = ({data}) => {
+  const FADE = data.cinematic ? 6 : 12;
+  const finish = finishOf(data.finish);
+  const punch = punchOf(data.punch);
+  return (
+    <Graded finish={finish}>
+      {data.scenes.map((s, i) => {
+        const lead = i ? Math.min(FADE, Math.round(s.from * FPS)) : 0;
+        const frames = Math.round((s.to - s.from) * FPS);
+        const pictureMove = !('footage' in s) && !('animation' in s) && !('three' in s);
+        return (
+          <Sequence key={i} from={Math.max(0, Math.round(s.from * FPS) - (i ? FADE : 0))} durationInFrames={frames + FADE * 2}>
+            <ShotCamera start={s.from} end={s.to} lead={lead} push={finish && !pictureMove ? finish.push : 0} punch={'look' in s && s.look ? null : punch} inner={'footage' in s || 'three' in s}>
+              {'footage' in s ? (
+                <DocumentaryClip scene={s} lead={lead} />
+              ) : 'three' in s ? (
+                <WombShot scene={s} frames={frames} lead={lead} />
+              ) : 'animation' in s ? (
+                <AnimatedShot name={s.animation} renderer={s.renderer} frames={frames} lead={lead} />
+              ) : <KenBurns scene={s} fade={i ? FADE : 1} depthDir={data.depth} idx={i} />}
+            </ShotCamera>
+          </Sequence>
+        );
+      })}
+    </Graded>
+  );
+};
+
 export const Story: React.FC<{data: StoryData}> = ({data}) => {
   const f = useCurrentFrame();
-  const FADE = data.cinematic ? 6 : 12;
   const t = f / FPS;
   const total = data.duration * FPS;
   const ink = data.scenes.some(s => 'animation' in s && s.renderer === 'ink' && t >= s.from && t < s.to);
@@ -957,19 +1024,11 @@ export const Story: React.FC<{data: StoryData}> = ({data}) => {
   return (
     <AbsoluteFill style={{background: 'black', fontFamily, direction: 'rtl'}}>
       <AbsoluteFill style={{opacity: fadeAll}}>
-        {data.scenes.map((s, i) => (
-          <Sequence key={i} from={Math.max(0, Math.round(s.from * FPS) - (i ? FADE : 0))} durationInFrames={Math.round((s.to - s.from) * FPS) + FADE * 2}>
-            {'footage' in s ? (
-              <DocumentaryClip scene={s} lead={i ? Math.min(FADE, Math.round(s.from*FPS)) : 0} />
-            ) : 'animation' in s ? (
-              <AnimatedShot name={s.animation} renderer={s.renderer} frames={Math.round((s.to-s.from)*FPS)}
-                lead={i ? Math.min(FADE, Math.round(s.from*FPS)) : 0} />
-            ) : <KenBurns scene={s} fade={i ? FADE : 1} depthDir={data.depth} idx={i} />}
-          </Sequence>
-        ))}
+        <SceneLayer data={data} />
         {!ink && <AbsoluteFill style={{background: `radial-gradient(ellipse at center, transparent 45%, ${vignette} 100%)`}} />}
         {(!ink || data.captions) && <AbsoluteFill style={{background: `linear-gradient(0deg, ${lower} 0%, transparent 38%)`}} />}
         {!data.cinematic && <><Dust /><Grain /></>}
+        <FilmFinish finish={finishOf(data.finish)} />
         {data.overlays.map((o, i) => (
           <Sequence key={i} from={Math.round(o.from * FPS)} durationInFrames={Math.round((o.to - o.from) * FPS)}>
             <OverlayView o={o} />
@@ -981,6 +1040,7 @@ export const Story: React.FC<{data: StoryData}> = ({data}) => {
           <div style={{width: 12, height: 12, borderRadius: 6, background: GOLD, boxShadow: `0 0 14px ${GOLD}`}} />{data.brand}
         </div>
         <div style={{position: 'absolute', top: 44, left: 60, fontSize: 26, color: ink ? '#302823' : '#ffffffa0'}}>{[...(data.chapters ?? [])].reverse().find((c) => t >= c.at)?.title ?? data.chapter}</div>
+        <MiracleCounter overlays={data.overlays} t={t} />
         {/* progress bar */}
         {!data.cinematic && <div style={{position: 'absolute', bottom: 22, right: 60, left: 60, height: 4, background: '#ffffff22', borderRadius: 2}}>
           <div style={{position: 'absolute', right: 0, height: 4, width: `${(t / data.duration) * 100}%`, background: GOLD, borderRadius: 2, boxShadow: `0 0 10px ${GOLD}`}} />
