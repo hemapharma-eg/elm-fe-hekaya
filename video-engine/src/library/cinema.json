@@ -1,0 +1,13 @@
+{
+  "data": {
+    "brand": "العلم في حكاية",
+    "chapter": "داخل وعاء دموي",
+    "audio": "",
+    "cinematic": true,
+    "duration": 6,
+    "overlays": [],
+    "scenes": [
+      {"footage":"simulation","model":"flow","from":0,"to":6}
+    ]
+  }
+}

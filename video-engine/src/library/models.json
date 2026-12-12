@@ -1,0 +1,16 @@
+{
+  "data": {
+    "brand": "العلم في حكاية",
+    "chapter": "نماذج ثلاثية الأبعاد",
+    "audio": "",
+    "duration": 20,
+    "overlays": [],
+    "scenes": [
+      {"animation":"blood","renderer":"blender","from":0,"to":4},
+      {"animation":"lungs","renderer":"blender","from":4,"to":8},
+      {"animation":"elbow","renderer":"blender","from":8,"to":12},
+      {"animation":"synapse","renderer":"blender","from":12,"to":16},
+      {"animation":"orbit","renderer":"blender","from":16,"to":20}
+    ]
+  }
+}

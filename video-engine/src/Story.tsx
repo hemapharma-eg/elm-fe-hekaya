@@ -1,6 +1,8 @@
 import React from 'react';
+import {DocumentaryClip, type Footage} from './library/Documentary';
 import {Motion} from './library/Motion';
 import type {Asset} from './library/assets';
+import type {AnimatedScene} from './library/groups';
 import {
   AbsoluteFill, Audio, Img, interpolate, random, Sequence, spring, Loop,
   staticFile, useCurrentFrame, useVideoConfig, Easing, delayRender, continueRender,
@@ -34,7 +36,7 @@ export type Overlay =
   | {kind: 'quiz'; from: number; to: number; question: string; choices: string[]; answer: number; revealAt: number; label?: string; hint?: string};
 
 export type StoryData = {
-  audio: string; duration: number; brand: string; chapter: string; chapters?: {at: number; title: string}[]; scenes: (Scene | {animation: Asset; from: number; to: number; look?: never})[]; overlays: Overlay[];
+  audio: string; duration: number; brand: string; chapter: string; chapters?: {at: number; title: string}[]; scenes: (Scene | AnimatedScene | Footage)[]; cinematic?: boolean; overlays: Overlay[];
   captions?: Caption[];   // word-by-word subtitles (tools/build_captions.py)
   depth?: string;         // folder of depth maps -> 3D parallax pictures (tools/make_depth.py), e.g. 'ep03/depth'
   music?: string;         // music bed file, e.g. 'sfx/music_dark.m4a'
@@ -589,7 +591,7 @@ const SleepCyclesMG: React.FC<{scene: Scene}> = ({scene}) => {
   );
 };
 
-const AnimatedShot = (props: {name: Asset; frames: number; lead: number}) => {
+const AnimatedShot = (props: {name: Asset; frames: number; lead: number; renderer?: AnimatedScene["renderer"]}) => {
   const frame = useCurrentFrame();
   const opacity = props.lead ? Math.min(1, frame / props.lead) : 1;
   return <AbsoluteFill style={{opacity}}><Motion {...props}/></AbsoluteFill>;
@@ -945,25 +947,29 @@ const Dust: React.FC = () => {
 // ---------------------------------------------------------------- main
 export const Story: React.FC<{data: StoryData}> = ({data}) => {
   const f = useCurrentFrame();
-  const FADE = 12;
+  const FADE = data.cinematic ? 6 : 12;
   const t = f / FPS;
   const total = data.duration * FPS;
-  const fadeAll = interpolate(f, [0, 15, total - 25, total], [0, 1, 1, 0], clamp);
+  const ink = data.scenes.some(s => 'animation' in s && s.renderer === 'ink' && t >= s.from && t < s.to);
+  const vignette = data.cinematic ? 'rgba(0,0,0,0.24)' : '#000000c0';
+  const lower = data.cinematic ? 'rgba(0,0,0,0.36)' : '#000000d0';
+  const fadeAll = interpolate(f, [0, Math.min(15,total*.3), total - Math.min(25,total*.4), total], [0, 1, 1, 0], clamp);
   return (
     <AbsoluteFill style={{background: 'black', fontFamily, direction: 'rtl'}}>
       <AbsoluteFill style={{opacity: fadeAll}}>
         {data.scenes.map((s, i) => (
           <Sequence key={i} from={Math.max(0, Math.round(s.from * FPS) - (i ? FADE : 0))} durationInFrames={Math.round((s.to - s.from) * FPS) + FADE * 2}>
-            {'animation' in s ? (
-              <AnimatedShot name={s.animation} frames={Math.round((s.to-s.from)*FPS)}
+            {'footage' in s ? (
+              <DocumentaryClip scene={s} lead={i ? Math.min(FADE, Math.round(s.from*FPS)) : 0} />
+            ) : 'animation' in s ? (
+              <AnimatedShot name={s.animation} renderer={s.renderer} frames={Math.round((s.to-s.from)*FPS)}
                 lead={i ? Math.min(FADE, Math.round(s.from*FPS)) : 0} />
             ) : <KenBurns scene={s} fade={i ? FADE : 1} depthDir={data.depth} idx={i} />}
           </Sequence>
         ))}
-        <AbsoluteFill style={{background: 'radial-gradient(ellipse at center, transparent 45%, #000000c0 100%)'}} />
-        <AbsoluteFill style={{background: 'linear-gradient(0deg, #000000d0 0%, transparent 38%)'}} />
-        <Dust />
-        <Grain />
+        {!ink && <AbsoluteFill style={{background: `radial-gradient(ellipse at center, transparent 45%, ${vignette} 100%)`}} />}
+        {(!ink || data.captions) && <AbsoluteFill style={{background: `linear-gradient(0deg, ${lower} 0%, transparent 38%)`}} />}
+        {!data.cinematic && <><Dust /><Grain /></>}
         {data.overlays.map((o, i) => (
           <Sequence key={i} from={Math.round(o.from * FPS)} durationInFrames={Math.round((o.to - o.from) * FPS)}>
             <OverlayView o={o} />
@@ -971,14 +977,14 @@ export const Story: React.FC<{data: StoryData}> = ({data}) => {
         ))}
         {data.captions && <Captions caps={data.captions} hide={(tt) => data.overlays.some((o) => tt >= o.from - 0.2 && tt < o.to + 0.2) || data.scenes.some((sc) => sc.look?.startsWith('mg-') && tt >= sc.from && tt < sc.to)} />}
         {/* brand + chapter label */}
-        <div style={{position: 'absolute', top: 42, right: 60, fontSize: 30, fontWeight: 700, color: '#ffffffd0', display: 'flex', alignItems: 'center', gap: 14}}>
+        <div style={{position: 'absolute', top: 42, right: 60, fontSize: 30, fontWeight: 700, color: ink ? '#165451' : '#ffffffd0', display: 'flex', alignItems: 'center', gap: 14}}>
           <div style={{width: 12, height: 12, borderRadius: 6, background: GOLD, boxShadow: `0 0 14px ${GOLD}`}} />{data.brand}
         </div>
-        <div style={{position: 'absolute', top: 44, left: 60, fontSize: 26, color: '#ffffffa0'}}>{[...(data.chapters ?? [])].reverse().find((c) => t >= c.at)?.title ?? data.chapter}</div>
+        <div style={{position: 'absolute', top: 44, left: 60, fontSize: 26, color: ink ? '#302823' : '#ffffffa0'}}>{[...(data.chapters ?? [])].reverse().find((c) => t >= c.at)?.title ?? data.chapter}</div>
         {/* progress bar */}
-        <div style={{position: 'absolute', bottom: 22, right: 60, left: 60, height: 4, background: '#ffffff22', borderRadius: 2}}>
+        {!data.cinematic && <div style={{position: 'absolute', bottom: 22, right: 60, left: 60, height: 4, background: '#ffffff22', borderRadius: 2}}>
           <div style={{position: 'absolute', right: 0, height: 4, width: `${(t / data.duration) * 100}%`, background: GOLD, borderRadius: 2, boxShadow: `0 0 10px ${GOLD}`}} />
-        </div>
+        </div>}
       </AbsoluteFill>
       {data.audio && <Audio src={staticFile(data.audio)} />}
       {data.music && <Loop durationInFrames={900 * FPS} layout="none"><Audio src={staticFile(data.music)} volume={(fr) => (data.musicVolume ?? 0.09) * interpolate(fr, [0, 50, total - 75, total], [0, 1, 1, 0], clamp) * (data.quiet ?? []).reduce((v, [a, b]) => v * Math.min(1, Math.max(0, Math.abs(fr / FPS - (a + b) / 2) - (b - a) / 2) / 1.5), 1)} /></Loop>}

@@ -1,25 +1,25 @@
 # العلم في حكاية · Elm Fe Hekaya
 
-Reusable Remotion animations for Arabic science videos. The six scenes cover blood flow, DNA rotation, neural transmission, germination, an astronomer and a solar eclipse. The Blender script builds an editable 3D DNA model.
+An Arabic science-video library and Remotion episode renderer. Browse 50 animated scenes, assemble a storyboard against one narration recording, and add new shot descriptions when a topic needs custom art.
 
-## Quick start
+## Get started
 
-From a checkout with Node.js and npm installed, run
+Use Node.js 22 or newer and npm. From the checkout, run
 
 ```sh
 cd video-engine
 npm ci
-node src/library/build.cjs
+npm test
 ```
 
-Open `out/library.html` to preview, scrub and copy a scene definition. The Arabic video link works after rendering the preview and running the optional macOS narration script.
+Open `out/library.html` in a browser. Search in Arabic or English, filter by category, choose a duration and scrub a scene. The vector scenes and the pen-and-ink balance work offline. Blender clips and the optional Arabic demo link require local rendering first.
 
-For the standalone episode example, run
+To preview an example in Remotion Studio, run
 
 ```sh
 npx remotion studio src/library/episode.tsx --props=src/library/example.json
 ```
 
-The example is silent. To use your own narration, put a recording under `video-engine/public/` and set `data.audio` in a local copy of the props to its relative path. Adjust the duration and scene boundaries in seconds.
+The example is silent. Keep a finished recording under `video-engine/public/` and use its path relative to that folder in `data.audio`. The renderer plays it once across all shots. The public project excludes private episodes, the desktop app, recordings and rendered media.
 
-See the [library guide](video-engine/src/library/README.md) for rendering, local Arabic speech and Blender instructions. Private recordings, episode scripts, desktop app files and generated exports are excluded.
+See the [production guide](video-engine/src/library/README.md) for scene names, the storyboard workflow, Blender and FFmpeg renders, Arabic demo narration, and source labeling.

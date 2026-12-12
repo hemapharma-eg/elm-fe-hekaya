@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "node src/library/build.cjs",
+    "test": "node src/library/check.cjs && node src/library/build.cjs",
     "library": "remotion studio src/library/render.tsx"
   },
   "keywords": [],
