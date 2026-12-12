@@ -858,7 +858,8 @@ const Captions: React.FC<{caps: Caption[]; hide: (t: number) => boolean}> = ({ca
 // automatic sound effects tied to what's on screen
 const Ambience: React.FC<{file: string; len: number}> = ({file, len}) => {
   const f = useCurrentFrame();
-  const v = 0.09 * interpolate(f, [0, 25, len - 25, len], [0, 1, 1, 0], clamp);
+  const fd = Math.min(25, Math.floor(len / 2) - 1);
+  const v = fd < 1 ? 0.09 : 0.09 * interpolate(f, [0, fd, len - fd, len], [0, 1, 1, 0], clamp);
   return <Loop durationInFrames={FPS * 30} layout="none"><Audio src={staticFile(`sfx/${file}.m4a`)} volume={v} /></Loop>;
 };
 
