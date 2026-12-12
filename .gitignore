@@ -1,0 +1,18 @@
+# Public source only. Keep recordings, local projects and exports private.
+/*
+!/.gitignore
+!/README.md
+!/video-engine/
+/video-engine/*
+!/video-engine/package.json
+!/video-engine/package-lock.json
+!/video-engine/src/
+/video-engine/src/*
+!/video-engine/src/Story.tsx
+!/video-engine/src/mapdata.ts
+!/video-engine/src/library/
+.DS_Store
+.env*
+*.bak
+*.pem
+__pycache__/
