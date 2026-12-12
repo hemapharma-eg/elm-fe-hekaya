@@ -944,9 +944,9 @@ const MiracleCounter: React.FC<{overlays: Overlay[]; t: number}> = ({overlays, t
   return (
     <div style={{position: 'absolute', top: 92, right: 60, display: 'flex', alignItems: 'center', gap: 14, padding: '8px 20px', borderRadius: 30, background: '#05080fb8', border: `1.5px solid ${GOLD}88`, opacity: pop, transform: `scale(${0.8 + 0.2 * pop})`, transformOrigin: 'right center'}}>
       <div style={{fontSize: 26, fontWeight: 900, color: GOLD}}>المعجزة {ar(cur.n)} من {ar(total)}</div>
-      <div style={{display: 'flex', gap: 5, direction: 'rtl'}}>
+      {total >= 4 && <div style={{display: 'flex', gap: 5, direction: 'rtl'}}>
         {new Array(Math.min(total, 15)).fill(0).map((_, i) => <div key={i} style={{width: 9, height: 9, borderRadius: 5, background: i < cur.n ? GOLD : '#ffffff30'}} />)}
-      </div>
+      </div>}
     </div>
   );
 };
