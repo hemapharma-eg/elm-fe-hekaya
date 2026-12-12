@@ -856,6 +856,12 @@ const Captions: React.FC<{caps: Caption[]; hide: (t: number) => boolean}> = ({ca
 };
 
 // automatic sound effects tied to what's on screen
+const Ambience: React.FC<{file: string; len: number}> = ({file, len}) => {
+  const f = useCurrentFrame();
+  const v = 0.09 * interpolate(f, [0, 25, len - 25, len], [0, 1, 1, 0], clamp);
+  return <Loop durationInFrames={FPS * 30} layout="none"><Audio src={staticFile(`sfx/${file}.m4a`)} volume={v} /></Loop>;
+};
+
 const SoundFx: React.FC<{data: StoryData}> = ({data}) => {
   const hits: {at: number; file: string; vol: number}[] = [];
   data.scenes.forEach((s, i) => i && hits.push({at: s.from - 0.45, file: 'whoosh', vol: 0.22}));
@@ -874,7 +880,29 @@ const SoundFx: React.FC<{data: StoryData}> = ({data}) => {
     if (o.kind === 'quiz') { hits.push({at: o.from, file: 'hit', vol: 0.3}); for (let k = 0; k < 5; k++) hits.push({at: o.from + 0.8 + k, file: 'tick', vol: 0.3}); hits.push({at: o.revealAt, file: 'boom', vol: 0.35}); }
     if (o.kind === 'map') { hits.push({at: o.from, file: 'whoosh', vol: 0.3}); o.points.forEach((pt) => hits.push({at: pt.at, file: 'pulse', vol: 0.35})); }
   }
-  return <>{hits.filter((h) => h.at >= 0 && h.at < data.duration).map((h, i) => (
+  // Soft ambience under the whole scene type (space, sea, womb, wind). Always far below the voice.
+  const ambOf = (s: any): string | null =>
+    'dive' in s || 'globe' in s || ['starbirth', 'sunpath', 'shield'].includes(s.animation) ? 'amb_space'
+    : ['barrier', 'deepsea'].includes(s.animation) ? 'amb_sea'
+    : 'three' in s ? 'amb_heart'
+    : ['storm', 'rain', 'pollen', 'mountain'].includes(s.animation) ? 'amb_wind' : null;
+  const runs: {file: string; from: number; to: number}[] = [];
+  data.scenes.forEach((s) => {
+    const file = ambOf(s);
+    if (!file) return;
+    const last = runs[runs.length - 1];
+    if (last && last.file === file && s.from - last.to < 0.5) last.to = s.to;
+    else { runs.push({file, from: s.from, to: s.to}); hits.push({at: s.from, file: 'deephit', vol: 0.3}); }
+  });
+  const amb = runs.map((r, i) => {
+    const len = Math.max(1, Math.round((r.to - r.from) * FPS));
+    return (
+      <Sequence key={`amb${i}`} from={Math.round(r.from * FPS)} durationInFrames={len} layout="none">
+        <Ambience file={r.file} len={len} />
+      </Sequence>
+    );
+  });
+  return <>{amb}{hits.filter((h) => h.at >= 0 && h.at < data.duration).map((h, i) => (
     <Sequence key={i} from={Math.round(h.at * FPS)} durationInFrames={FPS * 3} layout="none"><Audio src={staticFile(`sfx/${h.file}.m4a`)} volume={h.vol} /></Sequence>
   ))}</>;
 };

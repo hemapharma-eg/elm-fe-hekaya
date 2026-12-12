@@ -1,10 +1,10 @@
-import React from 'react';
-import { AbsoluteFill, useCurrentFrame, useVideoConfig } from 'remotion';
+import React from "react";
+import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
 
 // Shared cinematic finish and camera helpers for the episode timeline.
 
 export type Finish = {
-  grade?: 'warm' | 'cool' | 'neutral'; // one colour style for the whole episode
+  grade?: "warm" | "cool" | "neutral"; // one colour style for the whole episode
   grain?: number; // film grain strength, 0–0.2 (default 0.06)
   vignette?: number; // dark corners, 0–1 (default 0.5)
   push?: number; // slow push-in on every 3D, animated and footage shot (default 0.06 = 6%)
@@ -14,9 +14,22 @@ export type Punch = {
   every?: number; // a long shot gets a new framing every N seconds (default 3)
 };
 
-export const finishOf = (f: boolean | Finish | undefined): Required<Finish> | null =>
-  f ? { grade: 'warm', grain: 0.06, vignette: 0.5, push: 0.06, ...(f === true ? {} : f) } : null;
-export const punchOf = (p: boolean | Punch | undefined): Required<Punch> | null =>
+export const finishOf = (
+  f: boolean | Finish | undefined,
+): Required<Finish> | null =>
+  // One shared cinema look is ON by default; only `finish: false` turns it off.
+  f === false || f === null
+    ? null
+    : {
+        grade: "warm",
+        grain: 0.06,
+        vignette: 0.5,
+        push: 0.06,
+        ...(f === true || f === undefined ? {} : f),
+      };
+export const punchOf = (
+  p: boolean | Punch | undefined,
+): Required<Punch> | null =>
   p ? { until: 60, every: 3, ...(p === true ? {} : p) } : null;
 
 // Framings for punch-ins: zoom and the point the camera moves towards.
@@ -28,20 +41,27 @@ const framings = [
 ];
 
 // Seconds (relative to the shot) at which a punch-in cut happens.
-export function punchCuts(start: number, end: number, p: Required<Punch> | null) {
+export function punchCuts(
+  start: number,
+  end: number,
+  p: Required<Punch> | null,
+) {
   const cuts: number[] = [];
   if (!p) return cuts;
   const len = end - start;
   if (len <= p.every * 1.3) return cuts;
   const n = Math.round(len / p.every);
   const step = len / n;
-  for (let k = 1; k < n; k++) if (start + k * step < p.until) cuts.push(k * step);
+  for (let k = 1; k < n; k++)
+    if (start + k * step < p.until) cuts.push(k * step);
   return cuts;
 }
 
 // Wraps one shot. `lead` = frames of the incoming dissolve before the shot's own start.
 // Shots that carry an on-screen label (footage, 3D) read this and move only their picture, so the label never crops.
-export const CameraContext = React.createContext<React.CSSProperties | null>(null);
+export const CameraContext = React.createContext<React.CSSProperties | null>(
+  null,
+);
 export const useCamera = () => React.useContext(CameraContext) ?? {};
 // The vertical Short crops the sides, so it hides the labels inside shots and draws its own.
 export const HideLabels = React.createContext(false);
@@ -78,20 +98,33 @@ export function ShotCamera({
   };
   if (inner)
     return (
-      <CameraContext.Provider value={scale === 1 ? null : style}>{children}</CameraContext.Provider>
+      <CameraContext.Provider value={scale === 1 ? null : style}>
+        {children}
+      </CameraContext.Provider>
     );
   if (scale === 1) return <>{children}</>;
   return (
-    <AbsoluteFill style={{ transform: `scale(${scale})`, transformOrigin: `${fr.x}% ${fr.y}%` }}>
+    <AbsoluteFill
+      style={{
+        transform: `scale(${scale})`,
+        transformOrigin: `${fr.x}% ${fr.y}%`,
+      }}
+    >
       {children}
     </AbsoluteFill>
   );
 }
 
 const grades = {
-  warm: { filter: 'contrast(1.08) saturate(1.08) sepia(0.1) brightness(0.98)', tint: '#ff9f4a' },
-  cool: { filter: 'contrast(1.08) saturate(0.95) brightness(0.98)', tint: '#2f7fd8' },
-  neutral: { filter: 'contrast(1.06)', tint: '' },
+  warm: {
+    filter: "contrast(1.08) saturate(1.08) sepia(0.1) brightness(0.98)",
+    tint: "#ff9f4a",
+  },
+  cool: {
+    filter: "contrast(1.08) saturate(0.95) brightness(0.98)",
+    tint: "#2f7fd8",
+  },
+  neutral: { filter: "contrast(1.06)", tint: "" },
 };
 
 // Colour style for everything under it (pictures, 3D, footage). Overlays and captions stay outside.
@@ -108,7 +141,13 @@ export function Graded({
     <AbsoluteFill style={{ filter: g.filter }}>
       {children}
       {g.tint && (
-        <AbsoluteFill style={{ background: g.tint, opacity: 0.07, mixBlendMode: 'soft-light' }} />
+        <AbsoluteFill
+          style={{
+            background: g.tint,
+            opacity: 0.07,
+            mixBlendMode: "soft-light",
+          }}
+        />
       )}
     </AbsoluteFill>
   );
@@ -129,7 +168,7 @@ export function FilmFinish({ finish }: { finish: Required<Finish> | null }) {
         <AbsoluteFill
           style={{
             opacity: finish.grain,
-            mixBlendMode: 'overlay',
+            mixBlendMode: "overlay",
             backgroundImage: `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='${f % 12}'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")`,
           }}
         />
