@@ -4,6 +4,8 @@ import {Motion} from './library/Motion';
 import type {Asset} from './library/assets';
 import type {AnimatedScene} from './library/groups';
 import {WombShot, type ThreeScene} from './library/womb';
+import {Dive, type DiveScene} from './library/dive';
+import {Timeline, Myth, type TimelineOverlay, type MythOverlay} from './library/overlays';
 import {finishOf, punchOf, ShotCamera, Graded, FilmFinish, type Finish, type Punch} from './library/finish';
 import {
   AbsoluteFill, Audio, Img, interpolate, random, Sequence, spring, Loop,
@@ -36,10 +38,12 @@ export type Overlay =
   | {kind: 'map'; from: number; to: number; title?: string; points: MapPoint[]; route?: boolean}
   | {kind: 'fact'; from: number; to: number; text: string; title?: string}
   | {kind: 'quiz'; from: number; to: number; question: string; choices: string[]; answer: number; revealAt: number; label?: string; hint?: string}
+  | TimelineOverlay   // 'Quran then, science now' line of years
+  | MythOverlay       // old belief crossed out, true science appears
   | {kind: 'miracle'; from: number; to: number; n: number; total: number; title?: string};   // big 'المعجزة رقم N' card + small 'N من total' counter that stays in the corner
 
 export type StoryData = {
-  audio: string; duration: number; brand: string; chapter: string; chapters?: {at: number; title: string}[]; scenes: (Scene | AnimatedScene | Footage | ThreeScene)[]; cinematic?: boolean; overlays: Overlay[];
+  audio: string; duration: number; brand: string; chapter: string; chapters?: {at: number; title: string}[]; scenes: (Scene | AnimatedScene | Footage | ThreeScene | DiveScene)[]; cinematic?: boolean; overlays: Overlay[];
   captions?: Caption[];   // word-by-word subtitles (tools/build_captions.py)
   depth?: string;         // folder of depth maps -> 3D parallax pictures (tools/make_depth.py), e.g. 'ep03/depth'
   music?: string;         // music bed file, e.g. 'sfx/music_dark.m4a'
@@ -862,6 +866,8 @@ const SoundFx: React.FC<{data: StoryData}> = ({data}) => {
     if (o.kind === 'list') o.items.forEach((it) => hits.push({at: it.at, file: 'tick', vol: 0.35}));
     if (o.kind === 'compare') hits.push({at: o.leftAt, file: 'hit', vol: 0.25});
     if (o.kind === 'fact') hits.push({at: o.from, file: 'tick', vol: 0.4});
+    if (o.kind === 'timeline') { o.items.forEach((it) => hits.push({at: it.at, file: it.quran ? 'boom' : 'hit', vol: 0.3})); if (o.gap) hits.push({at: o.gap.at, file: 'riser', vol: 0.2}); }
+    if (o.kind === 'myth') { hits.push({at: o.from, file: 'tick', vol: 0.35}); hits.push({at: o.truthAt, file: 'hit', vol: 0.4}); }
     if (o.kind === 'miracle') { hits.push({at: o.from - 1.2, file: 'riser', vol: 0.22}); hits.push({at: o.from, file: 'boom', vol: 0.5}); }
     if (o.kind === 'quiz') { hits.push({at: o.from, file: 'hit', vol: 0.3}); for (let k = 0; k < 5; k++) hits.push({at: o.from + 0.8 + k, file: 'tick', vol: 0.3}); hits.push({at: o.revealAt, file: 'boom', vol: 0.35}); }
     if (o.kind === 'map') { hits.push({at: o.from, file: 'whoosh', vol: 0.3}); o.points.forEach((pt) => hits.push({at: pt.at, file: 'pulse', vol: 0.35})); }
@@ -958,6 +964,8 @@ const OverlayView: React.FC<{o: Overlay}> = ({o}) => {
     case 'fact': return <Fact o={o} dur={dur} />;
     case 'quiz': return <Quiz o={o} dur={dur} />;
     case 'miracle': return <Miracle o={o} dur={dur} />;
+    case 'timeline': return <Timeline o={o} dur={dur} />;
+    case 'myth': return <Myth o={o} dur={dur} />;
   }
 };
 
@@ -994,12 +1002,14 @@ export const SceneLayer: React.FC<{data: StoryData}> = ({data}) => {
       {data.scenes.map((s, i) => {
         const lead = i ? Math.min(FADE, Math.round(s.from * FPS)) : 0;
         const frames = Math.round((s.to - s.from) * FPS);
-        const pictureMove = !('footage' in s) && !('animation' in s) && !('three' in s);
+        const pictureMove = !('footage' in s) && !('animation' in s) && !('three' in s) && !('dive' in s);
         return (
           <Sequence key={i} from={Math.max(0, Math.round(s.from * FPS) - (i ? FADE : 0))} durationInFrames={frames + FADE * 2}>
-            <ShotCamera start={s.from} end={s.to} lead={lead} push={finish && !pictureMove ? finish.push : 0} punch={'look' in s && s.look ? null : punch} inner={'footage' in s || 'three' in s}>
+            <ShotCamera start={s.from} end={s.to} lead={lead} push={finish && !pictureMove ? finish.push : 0} punch={('look' in s && s.look) || 'dive' in s ? null : punch} inner={'footage' in s || 'three' in s}>
               {'footage' in s ? (
                 <DocumentaryClip scene={s} lead={lead} />
+              ) : 'dive' in s ? (
+                <Dive scene={s} lead={lead} />
               ) : 'three' in s ? (
                 <WombShot scene={s} frames={frames} lead={lead} />
               ) : 'animation' in s ? (

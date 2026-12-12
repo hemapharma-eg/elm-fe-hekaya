@@ -20,7 +20,11 @@ function paceReport(input, { first = 60, max = 4 } = {}) {
   const changes = new Set([0]);
   for (const s of scenes) {
     changes.add(+s.from.toFixed(2));
-    const still = !('look' in s && s.look);
+    const still = !('look' in s && s.look) && !s.dive;
+    if (s.dive)
+      s.dive.forEach(
+        (_, i) => i && changes.add(+(s.from + ((s.to - s.from) * i) / s.dive.length).toFixed(2)),
+      );
     if (still) for (const c of punchCuts(s.from, s.to, data.punch)) changes.add(+c.toFixed(2));
   }
   for (const o of data.overlays ?? []) {
