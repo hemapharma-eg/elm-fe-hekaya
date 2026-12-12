@@ -45,6 +45,9 @@ const slow = { duration: 20, overlays: [], scenes: [{ animation: 'heart', from: 
 assert.equal(paceReport(slow).ok, false, 'a 12 s opening shot must be flagged');
 assert.equal(paceReport({ ...slow, punch: true }).ok, true, 'punch-ins fix a long opening shot');
 assert.equal(paceReport(require('./example.json')).ok, true);
+const bank = require('./shotbank.cjs');
+assert.ok(bank.categories.includes('body'));
+assert.equal(bank.search([{ what: 'نبض القلب', tags: ['heart'], prompt: 'slow dolly', category: 'body' }], ['القلب']).length, 1);
 console.log(
-  names.length + ' animated scenes, 7 categories, 5 Blender entries, timeline export and pace check passed.',
+  names.length + ' animated scenes, ' + Object.keys(groups).length + ' categories, 5 Blender entries, timeline export and pace check passed.',
 );

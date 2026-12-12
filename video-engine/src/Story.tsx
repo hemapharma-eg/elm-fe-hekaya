@@ -5,6 +5,7 @@ import type {Asset} from './library/assets';
 import type {AnimatedScene} from './library/groups';
 import {WombShot, type ThreeScene} from './library/womb';
 import {Dive, type DiveScene} from './library/dive';
+import {Globe, type GlobeScene} from './library/globe';
 import {Timeline, Myth, type TimelineOverlay, type MythOverlay} from './library/overlays';
 import {finishOf, punchOf, ShotCamera, Graded, FilmFinish, type Finish, type Punch} from './library/finish';
 import {
@@ -43,7 +44,7 @@ export type Overlay =
   | {kind: 'miracle'; from: number; to: number; n: number; total: number; title?: string};   // big 'المعجزة رقم N' card + small 'N من total' counter that stays in the corner
 
 export type StoryData = {
-  audio: string; duration: number; brand: string; chapter: string; chapters?: {at: number; title: string}[]; scenes: (Scene | AnimatedScene | Footage | ThreeScene | DiveScene)[]; cinematic?: boolean; overlays: Overlay[];
+  audio: string; duration: number; brand: string; chapter: string; chapters?: {at: number; title: string}[]; scenes: (Scene | AnimatedScene | Footage | ThreeScene | DiveScene | GlobeScene)[]; cinematic?: boolean; overlays: Overlay[];
   captions?: Caption[];   // word-by-word subtitles (tools/build_captions.py)
   depth?: string;         // folder of depth maps -> 3D parallax pictures (tools/make_depth.py), e.g. 'ep03/depth'
   music?: string;         // music bed file, e.g. 'sfx/music_dark.m4a'
@@ -858,6 +859,7 @@ const Captions: React.FC<{caps: Caption[]; hide: (t: number) => boolean}> = ({ca
 const SoundFx: React.FC<{data: StoryData}> = ({data}) => {
   const hits: {at: number; file: string; vol: number}[] = [];
   data.scenes.forEach((s, i) => i && hits.push({at: s.from - 0.45, file: 'whoosh', vol: 0.22}));
+  data.scenes.forEach((s) => 'globe' in s && s.globe.points.forEach((pt) => hits.push({at: pt.at, file: 'pulse', vol: 0.35})));
   for (const o of data.overlays) {
     if (o.kind === 'chapter') hits.push({at: o.from, file: 'boom', vol: 0.55});
     if (o.kind === 'quote' || o.kind === 'keyword') hits.push({at: o.from, file: 'hit', vol: 0.32});
@@ -1002,12 +1004,14 @@ export const SceneLayer: React.FC<{data: StoryData}> = ({data}) => {
       {data.scenes.map((s, i) => {
         const lead = i ? Math.min(FADE, Math.round(s.from * FPS)) : 0;
         const frames = Math.round((s.to - s.from) * FPS);
-        const pictureMove = !('footage' in s) && !('animation' in s) && !('three' in s) && !('dive' in s);
+        const pictureMove = !('footage' in s) && !('animation' in s) && !('three' in s) && !('dive' in s) && !('globe' in s);
         return (
           <Sequence key={i} from={Math.max(0, Math.round(s.from * FPS) - (i ? FADE : 0))} durationInFrames={frames + FADE * 2}>
-            <ShotCamera start={s.from} end={s.to} lead={lead} push={finish && !pictureMove ? finish.push : 0} punch={('look' in s && s.look) || 'dive' in s ? null : punch} inner={'footage' in s || 'three' in s}>
+            <ShotCamera start={s.from} end={s.to} lead={lead} push={finish && !pictureMove ? finish.push : 0} punch={('look' in s && s.look) || 'dive' in s || 'globe' in s ? null : punch} inner={'footage' in s || 'three' in s}>
               {'footage' in s ? (
                 <DocumentaryClip scene={s} lead={lead} />
+              ) : 'globe' in s ? (
+                <Globe scene={s} lead={lead} />
               ) : 'dive' in s ? (
                 <Dive scene={s} lead={lead} />
               ) : 'three' in s ? (

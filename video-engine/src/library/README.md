@@ -27,10 +27,10 @@ Set these in `data` of `episode.json`. Run `node src/library/pace.cjs out/episod
 | Miracle number card + counter | Overlay `{"kind": "miracle", "from": 20, "to": 23, "n": 3, "total": 10, "title": "..."}`. After the first card, a small "المعجزة ٣ من ١٠" counter stays at the top right. |
 | Free real footage that fills the screen | Scene `{"footage": "stock", "file": "pexels/sea.mp4", "credit": "Pexels · name", "source": "link", "rights": "Pexels license", "from": 0, "to": 4}`. Stock, reconstruction (Flow) and simulation clips now fill the screen. Archive clips keep their whole frame over a blurred copy. Override with `"fit": "cover" \| "contain"` and `"focus": "50% 30%"`. |
 | 3D womb stages (Three.js, no model files) | Scene `{"three": "nutfa" \| "alaqa" \| "mudgha" \| "izam" \| "lahm", "from": 0, "to": 4}`. Label defaults to "تصوير توضيحي · <stage>". Set `"label": false` to hide it. Render with `--gl=angle` on the Mac. |
-
 | Dive from big to tiny ("powers of ten") | Scene `{"dive": [{"draw": "galaxy", "label": "مجرتنا"}, {"draw": "earth", "label": "الأرض", "scale": "١٢٧٤٢ كم", "at": [46, 44]}, {"draw": "skin"}, {"draw": "cell"}, {"draw": "dna"}], "from": 0, "to": 15}`. Built-in drawings: galaxy, earth, skin, cell, dna, sea, leaf. A level can also be `"img"` (a picture in `public/`) or `"animation"` (any library scene). `at` is the point the camera dives into. For the most realistic look, use public-domain NASA photos (for example Blue Marble) as `img` for the space levels. |
 | "Quran then, science now" timeline | Overlay `{"kind": "timeline", "from": 40, "to": 50, "title": "...", "items": [{"at": 40.5, "year": "قبل ١٤٠٠ سنة", "text": "...", "quran": true}, {"at": 43, "year": 1677, "text": "...", "who": "..."}], "gap": {"at": 46, "text": "أكثر من ١٢٠٠ سنة"}}`. |
 | Old belief vs true science | Overlay `{"kind": "myth", "from": 60, "to": 67, "myth": "...", "truth": "...", "truthAt": 63}`. The belief is stamped "خطأ", then the science card slides in. |
+| Spinning 3D globe | Scene `{"globe": {"route": true, "highlight": ["EGY"], "points": [{"lat": 30.04, "lon": 31.24, "name": "القاهرة", "at": 1, "home": true}, {"lat": 52.0, "lon": 4.36, "name": "دلفت · هولندا", "at": 5}]}, "from": 0, "to": 12}`. The globe turns to each place at its `at` second, and a gold route arcs between places. |
 
 Quiz cards now default to Fusha ("توقّع أنت 🤔", "اكتب إجابتك في التعليقات قبل أن تعرف 👇").
 
@@ -47,6 +47,18 @@ npx remotion render src/library/episode.tsx StudioShort out/short1.mp4 --props=o
 npx remotion still src/library/episode.tsx BoldThumb out/thumbnail.png --props='{"img":"ep26/pics/012.jpg","number":10,"line1":"رحلتك قبل الولادة","line2":"ذكرها القرآن","tag":"معجزة قرآنية"}'
 ```
 
+## Shot bank
+
+Look here before paying for a new Flow clip. Add every good clip that could fit another episode.
+
+```sh
+node src/library/shotbank.cjs find قلب نبض
+node src/library/shotbank.cjs add ~/flow/03_heart.mp4 body "قلب جنين ينبض بضوء دافئ" --model veo-3.1-lite --episode 26 --tags "قلب,نبض,جنين" --rights "Google Flow output"
+node src/library/shotbank.cjs used shotbank/body/03_heart.mp4 27
+```
+
+Categories: body, space, sea, earth, weather, plants, animals, history, people. The files and `shotbank.json` sit in `public/shotbank/`, which stays private (never committed).
+
 ## Scene directory
 
 | Group | Scene names |
@@ -58,6 +70,10 @@ npx remotion still src/library/episode.tsx BoldThumb out/thumbnail.png --props='
 | Nature | seed, bee, ant, butterfly, fish, flower |
 | Characters | observer, walk, read, write, teach, potter |
 | History | clock, wheel, sail, scroll, balance, astrolabe |
+| Seas and earth | barrier, deepsea, mountain, plates |
+| Weather and wind | rain, storm, pollen |
+| More space | starbirth, shield, sunpath |
+| More body | fingerprint, pain, forelock |
 
 The drawings are explanatory sketches. Size, color, geometry and rate are simplified. Review each illustration and spoken line against the episode's sources before publication. These assets are unsuitable for diagnosis or quantitative simulation.
 

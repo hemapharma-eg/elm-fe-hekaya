@@ -14,6 +14,9 @@ export const groups = {
     'skin',
     'stomach',
     'blink',
+    'fingerprint',
+    'pain',
+    'forelock',
   ],
   'الخلايا والجزيئات': [
     'helix',
@@ -26,9 +29,11 @@ export const groups = {
     'chromosomes',
   ],
   'الأعصاب والدماغ': ['synapse', 'bridge', 'reflex', 'eeg', 'dendrite', 'vision'],
-  'الفلك والفضاء': ['eclipse', 'orbit', 'lunar', 'expansion', 'comet', 'redshift'],
+  'الفلك والفضاء': ['eclipse', 'orbit', 'lunar', 'expansion', 'comet', 'redshift', 'starbirth', 'shield', 'sunpath'],
   الطبيعة: ['seed', 'bee', 'ant', 'butterfly', 'fish', 'flower'],
   الشخصيات: ['observer', 'walk', 'read', 'write', 'teach', 'potter'],
+  'البحار والأرض': ['barrier', 'deepsea', 'mountain', 'plates'],
+  'الطقس والرياح': ['rain', 'storm', 'pollen'],
   التاريخ: ['clock', 'wheel', 'sail', 'scroll', 'balance', 'astrolabe'],
 } satisfies Record<string, Asset[]>;
 

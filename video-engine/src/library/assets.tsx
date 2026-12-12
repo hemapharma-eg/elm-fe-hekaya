@@ -28,6 +28,21 @@ import {
   Astrolabe,
 } from './stories';
 import React from 'react';
+import {
+  Barrier,
+  DeepSea,
+  MountainRoot,
+  Plates,
+  RainCycle,
+  StormCloud,
+  WindPollen,
+  StarBirth,
+  SkyShield,
+  SunPath,
+  Fingerprint,
+  PainSkin,
+  Forelock,
+} from './topics';
 
 const { sin, cos, PI } = Math;
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
@@ -396,6 +411,19 @@ export const library = {
   scroll: [Scroll, 'المخطوطة', 'Manuscript'],
   balance: [Balance, 'ميزان الكفّتين', 'Balance scale'],
   astrolabe: [Astrolabe, 'الإسطرلاب', 'Astrolabe'],
+  barrier: [Barrier, 'حاجز بين بحرين', 'Barrier between seas'],
+  deepsea: [DeepSea, 'ظلمات البحر', 'Deep-sea darkness'],
+  mountain: [MountainRoot, 'جذر الجبل', 'Mountain root'],
+  plates: [Plates, 'حركة الصفائح', 'Moving plates'],
+  rain: [RainCycle, 'دورة المطر', 'Water cycle'],
+  storm: [StormCloud, 'سحاب كالجبال', 'Storm cloud'],
+  pollen: [WindPollen, 'الرياح لواقح', 'Wind pollination'],
+  starbirth: [StarBirth, 'ولادة نجم', 'Star birth'],
+  shield: [SkyShield, 'السقف المحفوظ', 'Sky shield'],
+  sunpath: [SunPath, 'الشمس تجري', 'The sun moves'],
+  fingerprint: [Fingerprint, 'البصمة', 'Fingerprint'],
+  pain: [PainSkin, 'مستقبلات الألم', 'Pain receptors'],
+  forelock: [Forelock, 'الناصية', 'Forelock'],
 } as const;
 export type Asset = keyof typeof library;
 export const names = Object.keys(library) as Asset[];
