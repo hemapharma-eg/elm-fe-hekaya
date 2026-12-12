@@ -163,7 +163,7 @@ export function InkArtwork({ t, standalone = true }: { t: number; standalone?: b
         )}
         <g opacity={ease(t, 0.49, 1.03)}>
           <text x="646" y="235" fontSize="53" fontWeight="bold" fill={graphite}>
-            إيه اللي رجّح
+            ما الذي رجّح
           </text>
           <text x="711" y="310" fontSize="64" fontWeight="bold" fill={teal}>
             الكفّة؟
@@ -171,7 +171,7 @@ export function InkArtwork({ t, standalone = true }: { t: number; standalone?: b
         </g>
         {draw('M870 340Q748 329 658 344', brass, 4, ease(t, 5.45, 6.14))}
         <text x="662" y="396" fontSize="29" fill={graphite} opacity={ease(t, 5.9, 6.5)}>
-          عملة واحدة زيادة
+          عملة إضافية واحدة
         </text>
       </g>
     </svg>

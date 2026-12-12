@@ -12,6 +12,8 @@
 npx remotion render src/library/episode.tsx StudioEpisode out/episode.mp4 --props=out/episode.json
 ```
 
+Use **Kore** for production narration in simple Modern Standard Arabic (الفصحى المبسّطة). Use short sentences and familiar words, with clear pronunciation and a warm documentary tone. Use the same register for titles and captions. The offline Majed samples are timing references only.
+
 Keep one narrator and one approved master recording across styles. If a word changes, match the new take to the surrounding performance and check its timing. The renderer never synthesizes or changes the narrator. A different recording or a new speech generation can change delivery.
 
 ## Scene directory
