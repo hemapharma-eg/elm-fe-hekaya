@@ -979,7 +979,7 @@ const MiracleCounter: React.FC<{overlays: Overlay[]; t: number}> = ({overlays, t
   );
 };
 
-const OverlayView: React.FC<{o: Overlay}> = ({o}) => {
+export const OverlayView: React.FC<{o: Overlay}> = ({o}) => {
   const dur = (o.to - o.from) * FPS;
   switch (o.kind) {
     case 'stat': return <Stat o={o} dur={dur} />;
