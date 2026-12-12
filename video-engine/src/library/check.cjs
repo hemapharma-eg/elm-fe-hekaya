@@ -40,6 +40,14 @@ assert.equal(exportPlan(shots, 'voice.wav', 3.985).data.audio, 'voice.wav');
 assert.ok(exportPlan(shots, 'voice.wav', 8).storyboard);
 assert.ok(exportPlan([{ custom: 'new topic', from: 0, to: 6 }], '', 0).storyboard);
 assert.equal(exportPlan(shots, '', 0).data.duration, 4);
+const { paceReport } = require('./pace.cjs');
+const slow = { duration: 20, overlays: [], scenes: [{ animation: 'heart', from: 0, to: 12 }, { animation: 'lungs', from: 12, to: 20 }] };
+assert.equal(paceReport(slow).ok, false, 'a 12 s opening shot must be flagged');
+assert.equal(paceReport({ ...slow, punch: true }).ok, true, 'punch-ins fix a long opening shot');
+assert.equal(paceReport(require('./example.json')).ok, true);
+const bank = require('./shotbank.cjs');
+assert.ok(bank.categories.includes('body'));
+assert.equal(bank.search([{ what: 'نبض القلب', tags: ['heart'], prompt: 'slow dolly', category: 'body' }], ['القلب']).length, 1);
 console.log(
-  names.length + ' animated scenes, 7 categories, 5 Blender entries and timeline export passed.',
+  names.length + ' animated scenes, ' + Object.keys(groups).length + ' categories, 5 Blender entries, timeline export and pace check passed.',
 );

@@ -44,7 +44,7 @@ const Cards = React.memo(function Cards({
 function Catalog() {
   const [name, select] = useState<Asset>('blood');
   const [playing, play] = useState(true);
-  const [seconds, setSeconds] = useState(6);
+  const [seconds, setSeconds] = useState(4);
   const [t, set] = useState(0);
   const [category, filter] = useState('كل المشاهد');
   const [query, search] = useState('');
@@ -214,7 +214,7 @@ function Catalog() {
             />
             <output>{(t * seconds).toFixed(1)}s</output>
             <select aria-label="Duration" value={seconds} onChange={(e) => setSeconds(+e.target.value)}>
-              {[4, 6, 8, 12, 16].map((n) => (
+              {[3, 4, 6, 8, 12, 16].map((n) => (
                 <option key={n} value={n}>
                   {n}s
                 </option>
